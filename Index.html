@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú Digital Desayunos - 65" TV</title>
+    <!-- Fuente premium para menú de restaurante -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS BASE Y VARIABLES --- */
+        :root {
+            --bg-dark: #0a0b0d;
+            --bg-card: rgba(22, 25, 30, 0.95);
+            --border-gold: #c5a880;
+            --text-gold: #e5c088;
+            --text-light: #f5f5f7;
+            --text-muted: #a0a5b0;
+            --accent-red: #d93838;
+            --accent-green: #2ecc71;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL --- */
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-image: radial-gradient(circle at 50% 50%, #151922 0%, #0a0b0d 100%);
+            padding: 3vh 3vw;
+            transition: all 0.3s ease;
+        }
+
+        /* --- CONTROL FLOTANTE (SELECCIÓN DE MODO) --- */
+        #mode-selector {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid var(--border-gold);
+            border-radius: 30px;
+            padding: 5px;
+            display: flex;
+            gap: 5px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-btn.active {
+            background: var(--border-gold);
+            color: var(--bg-dark);
+            box-shadow: 0 2px 10px rgba(197, 168, 128, 0.4);
+        }
+
+        /* --- DISEÑO MODO TV (16:9 HORIZONTAL) --- */
+        .tv-layout {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Cabecera del Menú */
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed var(--border-gold);
+            padding-bottom: 1.5vh;
+            margin-bottom: 2vh;
+            position: relative;
+        }
+
+        .header h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 4.5vh;
+            color: var(--text-gold);
+            letter-spacing: 4px;
+            text-shadow: 0 3px 6px rgba(0,0,0,0.6);
+        }
+
+        .header h1 span {
+            color: var(--text-light);
+        }
+
+        .header .schedule {
+            font-size: 1.8vh;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0.5vh;
+            font-weight: 600;
+        }
+
+        /* Cuadrícula de Platos */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2.5vh;
+            align-content: center;
+            flex-grow: 1;
+        }
+
+        /* Tarjeta de Platillo */
+        .menu-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(197, 168, 128, 0.15);
+            border-radius: 16px;
+            padding: 2.5vh;
+            display: flex;
+            gap: 2.5vw;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .menu-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: var(--border-gold);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        /* Efecto rotatorio de resaltado */
+        .menu-card.highlighted {
+            border-color: var(--border-gold);
+            transform: scale(1.03);
+            box-shadow: 0 12px 40px rgba(197, 168, 128, 0.2);
+            background: rgba(28, 32, 40, 0.98);
+        }
+
+        .menu-card.highlighted::before {
+            opacity: 1;
+        }
+
+        /* Imagen del plato con respaldo offline */
+        .food-image-container {
+            width: 14vh;
+            height: 14vh;
+            border-radius: 50%;
+            border: 3px solid var(--border-gold);
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .food-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .food-image-fallback {
+            position: absolute;
+            font-size: 5vh;
+        }
+
+        /* Textos del Plato */
+        .food-details {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .food-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.8vh;
+        }
+
+        .food-name {
+            font-family: 'Cinzel', serif;
+            font-size: 2vh;
+            color: var(--text-light);
+            font-weight: 700;
+            line-height: 1.2;
+            padding-right: 10px;
+        }
+
+        .food-price {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.2vh;
+            color: var(--text-gold);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .food-desc-es {
+            font-size: 1.4vh;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin-bottom: 0.6vh;
+        }
+
+        .food-desc-en {
+            font-size: 1.3vh;
+            color: var(--border-gold);
+            font-style: italic;
+            line-height: 1.4;
+        }
+
+        /* --- MARQUESINA INFERIOR --- */
+        .marquee-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(197, 168, 128, 0.3);
+            border-radius: 30px;
+            padding: 1vh 2vw;
+            margin-top: 2vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        .marquee-label {
+            background: var(--accent-red);
+            color: white;
+            font-size: 1.3vh;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-right: 15px;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(217, 56, 56, 0.4);
+        }
+
+        .marquee-content {
+            flex-grow: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .marquee-track {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 25s linear infinite;
+            padding-left: 50%;
+        }
+
+        .marquee-item {
+            display: inline-block;
+            font-size: 1.6vh;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-right: 80px;
+        }
+
+        .marquee-item::after {
+            content: '✦';
+            color: var(--text-gold);
+            margin-left: 40px;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* --- MODO CELULAR (VISTA VERTICAL CON SCROLL) --- */
+        body.mobile-mode #app-container {
+            height: auto;
+            min-height: 100vh;
+            overflow-y: auto;
+            padding: 90px 20px 100px 20px;
+            display: block;
+        }
+
+        body.mobile-mode .menu-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        body.mobile-mode .menu-card {
+            padding: 15px;
+            gap: 15px;
+        }
+
+        body.mobile-mode .food-image-container {
+            width: 80px;
+            height: 80px;
+        }
+
+        body.mobile-mode .food-name { font-size: 16px; }
+        body.mobile-mode .food-price { font-size: 18px; }
+        body.mobile-mode .food-desc-es { font-size: 12px; }
+        body.mobile-mode .food-desc-en { font-size: 11px; }
+        body.mobile-mode .header h1 { font-size: 28px; }
+        body.mobile-mode .header .schedule { font-size: 12px; }
+
+        /* --- BOTÓN FLOTANTE DEL SIMULADOR DE EXCEL --- */
+        #sheet-toggle-btn {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 1000;
+            background: #107c41; /* Verde oficial de Excel/Sheets */
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 24px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 5px 25px rgba(16, 124, 65, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+
+        #sheet-toggle-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(16, 124, 65, 0.6);
+        }
+
+        /* --- PANEL SIMULADOR GOOGLE SHEETS --- */
+        #sheets-panel {
+            position: fixed;
+            bottom: -600px;
+            left: 5%;
+            width: 90%;
+            height: 520px;
+            background: #ffffff;
+            border-radius: 16px 16px 0 0;
+            z-index: 9998;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.6);
+            transition: bottom 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            color: #333333;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ccc;
+            overflow: hidden;
+        }
+
+        #sheets-panel.open {
+            bottom: 0;
+        }
+
+        /* Encabezado de Excel */
+        .sheets-header {
+            background: #107c41;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sheets-title {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sheets-close {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        /* Pestañas de la Hoja de Cálculo */
+        .sheets-tabs {
+            background: #f3f3f3;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            padding-left: 10px;
+        }
+
+        .sheets-tab {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            border-right: 1px solid #e1e1e1;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sheets-tab.active {
+            background: #ffffff;
+            color: #107c41;
+            border-bottom: 3px solid #107c41;
+            font-weight: 700;
+        }
+
+        /* Área de Contenido de la Tabla */
+        .sheets-body {
+            flex-grow: 1;
+            overflow: auto;
+            padding: 15px;
+            background: #fafafa;
+        }
+
+        .sheets-tab-content {
+            display: none;
+            height: 100%;
+        }
+
+        .sheets-tab-content.active {
+            display: block;
+        }
+
+        /* Estilo de la Tabla Excel */
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            background: white;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .excel-table th {
+            background: #f3f3f3;
+            color: #666;
+            font-weight: 600;
+            padding: 8px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .excel-table td {
+            border: 1px solid #ddd;
+            padding: 4px;
+        }
+
+        .excel-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            padding: 6px;
+            font-size: 12px;
+            font-family: inherit;
+            background: transparent;
+            color: #333;
+        }
+
+        .excel-input:focus {
+            background: #e1f5fe;
+            box-shadow: inset 0 0 0 2px #107c41;
+        }
+
+        /* Botón de agregar/eliminar en la tabla */
+        .sheets-btn {
+            background: #107c41;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .sheets-btn-danger {
+            background: #d93838;
+        }
+
+        .sheets-btn-danger:hover {
+            background: #c0392b;
+        }
+
+        /* --- RESPONSIVIDAD PARA TV --- */
+        @media (min-aspect-ratio: 16/9) {
+            body:not(.mobile-mode) .menu-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 1024px) {
+            #sheets-panel {
+                width: 95%;
+                left: 2.5%;
+            }
+        }
+    </style>
+</head>
+<body class="mobile-mode"> <!-- Por defecto se abre en modo Celular con edición -->
+
+    <!-- SELECCIÓN DE VISTA SUPERIOR -->
+    <div id="mode-selector">
+        <button class="mode-btn active" onclick="setMode('mobile')">📱 Modo Celular</button>
+        <button class="mode-btn" onclick="setMode('tv')">📺 Modo TV (65")</button>
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div id="app-container">
+        
+        <!-- CABECERA -->
+        <div class="header">
+            <h1>🍳 DESAYUNOS <span>& COMBOS</span></h1>
+            <div class="schedule" id="time-range">Servido de 10:00 AM a 4:30 PM</div>
+        </div>
+
+        <!-- CUADRÍCULA DE PLATILLOS -->
+        <div class="menu-grid" id="menu-container">
+            <!-- Los elementos se renderizan dinámicamente -->
+        </div>
+
+        <!-- MARQUESINA INFERIOR -->
+        <div class="marquee-container">
+            <span class="marquee-label">Anuncios / Ofertas</span>
+            <div class="marquee-content">
+                <div class="marquee-track" id="marquee-track">
+                    <!-- Mensajes dinámicos -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BOTÓN GESTOR DE EXCEL -->
+    <button id="sheet-toggle-btn" onclick="toggleSheets()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Simular Hoja (Excel/Sheets)
+    </button>
+
+    <!-- PANEL SIMULADOR DE GOOGLE SHEETS -->
+    <div id="sheets-panel">
+        <div class="sheets-header">
+            <span class="sheets-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #66ff66;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                Google Sheets Simulador - "Menu_Desayunos_Config"
+            </span>
+            <button class="sheets-close" onclick="toggleSheets()">×</button>
+        </div>
+
+        <!-- Pestañas -->
+        <div class="sheets-tabs">
+            <button class="sheets-tab active" id="tab-platillos-btn" onclick="switchTab('platillos')">🍳 Hoja 1: Platillos</button>
+            <button class="sheets-tab" id="tab-marquesina-btn" onclick="switchTab('marquesina')">📢 Hoja 2: Marquesina</button>
+        </div>
+
+        <div class="sheets-body">
+            <!-- PESTAÑA 1: PLATILLOS -->
+            <div class="sheets-tab-content active" id="tab-platillos">
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">Fila</th>
+                            <th style="width: 25%;">Nombre (Español)</th>
+                            <th style="width: 25%;">Name (Inglés)</th>
+                            <th style="width: 15%;">Precio</th>
+                            <th style="width: 30%;">Enlace Imagen (Unsplash/etc.)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="excel-platillos-rows">
+                        <!-- Generado dinámicamente -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PESTAÑA 2: MARQUESINA -->
+            <div class="sheets-tab-content" id="tab-marquesina">
+                <button class="sheets-btn" onclick="addMarqueeRow()">➕ Insertar Nueva Fila Promocional</button>
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">Fila</th>
+                            <th style="width: 75%;">Mensaje Informativo (Marquesina)</th>
+                            <th style="width: 15%;">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="excel-marquesina-rows">
+                        <!-- Generado dinámicamente -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGICA DEL CLIENTE (SIN LIBRERÍAS EXTERNAS PARA MÁXIMA PORTABILIDAD Y RENDIMIENTO) -->
+    <script>
+        /* --- ESTADO LOCAL DEL MENÚ (DATA INICIAL) --- */
+        let menuItems = [
+            {
+                id: 1,
+                nameEs: "Burritos de Pollo",
+                nameEn: "Chicken Burritos",
+                descEs: "Con deliciosa ensalada verde fresca y puré de papa cremoso artesanal.",
+                descEn: "With delicious fresh green salad and creamy artisan mashed potatoes.",
+                price: "$14.99 + tax",
+                image: "https://images.unsplash.com/photo-1626700051175-6518c4793f4f?auto=format&fit=crop&q=80&w=400",
+                emoji: "🌯"
+            },
+            {
