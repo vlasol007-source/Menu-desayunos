@@ -1,3 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú Digital Desayunos - 65" TV</title>
+    <!-- Fuente premium para menú de restaurante -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS BASE Y VARIABLES --- */
+        :root {
+            --bg-dark: #0a0b0d;
+            --bg-card: rgba(22, 25, 30, 0.95);
+            --border-gold: #c5a880;
+            --text-gold: #e5c088;
+            --text-light: #f5f5f7;
+            --text-muted: #a0a5b0;
+            --accent-red: #d93838;
+            --accent-green: #2ecc71;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
 
         /* --- CONTENEDOR PRINCIPAL --- */
         #app-container {
@@ -609,4 +645,227 @@
                 emoji: "🌯"
             },
             {
-        
+                id: 2,
+                nameEs: "(4) Enchiladas de Pollo",
+                nameEn: "(4) Chicken Enchiladas",
+                descEs: "Servidas con ensalada fría de codito y una porción de arroz mexicano sazonado.",
+                descEn: "Served with cold macaroni salad and a side of seasoned Mexican rice.",
+                price: "$14.99",
+                image: "https://images.unsplash.com/photo-1534352591122-aa66d3f2430e?auto=format&fit=crop&q=80&w=400",
+                emoji: "🌮"
+            },
+            {
+                id: 3,
+                nameEs: "Quesadillas de Pollo",
+                nameEn: "Chicken Quesadillas",
+                descEs: "Acompañadas de puré de papa suave y ensalada de codito tradicional.",
+                descEn: "Served with smooth mashed potatoes and traditional macaroni salad.",
+                price: "$14.99",
+                image: "https://images.unsplash.com/photo-1615870216519-2f9fa575fa5c?auto=format&fit=crop&q=80&w=400",
+                emoji: "🧀"
+            },
+            {
+                id: 4,
+                nameEs: "Huevos con Chorizo",
+                nameEn: "Chorizo Scrambled Eggs",
+                descEs: "Huevos revueltos preparados con chorizo casero tradicional, acompañados de arroz y frijoles.",
+                descEn: "Scrambled eggs with traditional homemade chorizo sausage, served with rice and beans.",
+                price: "$14.99",
+                image: "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&q=80&w=400",
+                emoji: "🍳"
+            },
+            {
+                id: 5,
+                nameEs: "Huevos a la Mexicana",
+                nameEn: "Mexican Style Eggs",
+                descEs: "Huevos revueltos guisados con tomate, cebolla y un ligero toque picante de chile verde. Incluye arroz y frijoles.",
+                descEn: "Scrambled eggs cooked with fresh tomato, onion, and a mild touch of green pepper. Served with rice and beans.",
+                price: "$14.99",
+                image: "https://images.unsplash.com/photo-1513442542250-854d436a73f2?auto=format&fit=crop&q=80&w=400",
+                emoji: "🌶️"
+            }
+        ];
+
+        let marqueeTexts = [
+            "⚠️ ¡Servicio de Desayunos disponible únicamente desde las 10:00 AM hasta las 4:30 PM! Organiza tus horarios.",
+            "🔥 Aprovecha nuestros exquisitos Combos Especiales del día de hoy a solo $14.99 cada uno.",
+            "🥛 Añade una refrescante agua fresca artesanal a cualquiera de tus platillos favoritos por un costo mínimo."
+        ];
+
+        let highlightedIndex = 0;
+        let rotationInterval = null;
+
+        /* --- CONTROL DE ROTACIÓN Y GESTION DE VISTA --- */
+        window.onload = function() {
+            renderMenu();
+            renderMarquee();
+            buildPlatillosExcel();
+            buildMarqueeExcel();
+            startHighlightRotation();
+        };
+
+        function setMode(mode) {
+            const body = document.body;
+            const app = document.getElementById('app-container');
+            const btns = document.querySelectorAll('.mode-btn');
+
+            btns.forEach(btn => btn.classList.remove('active'));
+
+            if (mode === 'tv') {
+                body.classList.remove('mobile-mode');
+                btns[1].classList.add('active');
+                // Ocultar panel de excel si se cambia a modo TV por presentación
+                document.getElementById('sheets-panel').classList.remove('open');
+            } else {
+                body.classList.add('mobile-mode');
+                btns[0].classList.add('active');
+            }
+        }
+
+        function toggleSheets() {
+            const panel = document.getElementById('sheets-panel');
+            panel.classList.toggle('open');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.sheets-tab').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.sheets-tab-content').forEach(c => c.classList.remove('active'));
+
+            if(tab === 'platillos') {
+                document.getElementById('tab-platillos-btn').classList.add('active');
+                document.getElementById('tab-platillos').classList.add('active');
+            } else {
+                document.getElementById('tab-marquesina-btn').classList.add('active');
+                document.getElementById('tab-marquesina').classList.add('active');
+            }
+        }
+
+        /* --- RENDERIZADORES FRONTEND DE LA PANTALLA --- */
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+
+            menuItems.forEach((item, index) => {
+                const isHighlight = index === highlightedIndex ? 'highlighted' : '';
+                container.innerHTML += `
+                    <div class="menu-card ${isHighlight}" data-index="${index}" onclick="selectHighlight(${index})">
+                        <div class="food-image-container">
+                            <span class="food-image-fallback">${item.emoji}</span>
+                            <img class="food-image" src="${item.image}" alt="${item.nameEs}" onerror="this.style.opacity='0'">
+                        </div>
+                        <div class="food-details">
+                            <div class="food-header">
+                                <h2 class="food-name">${item.nameEs}</h2>
+                                <span class="food-price">${item.price}</span>
+                            </div>
+                            <p class="food-desc-es">${item.descEs}</p>
+                            <p class="food-desc-en">${item.descEn}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderMarquee() {
+            const track = document.getElementById('marquee-track');
+            track.innerHTML = '';
+            
+            // Duplicamos el contenido de la marquesina para que el scroll infinito nunca tenga saltos en blanco
+            const renderList = [...marqueeTexts, ...marqueeTexts];
+            renderList.forEach(text => {
+                track.innerHTML += `<span class="marquee-item">${text}</span>`;
+            });
+        }
+
+        /* --- AUTOMATIZACIÓN DE RESALTADO ROTATIVO --- */
+        function startHighlightRotation() {
+            if(rotationInterval) clearInterval(rotationInterval);
+            rotationInterval = setInterval(() => {
+                highlightedIndex = (highlightedIndex + 1) % menuItems.length;
+                updateHighlightsOnly();
+            }, 4500); // Rota el foco de los platillos cada 4.5 segundos
+        }
+
+        function updateHighlightsOnly() {
+            const cards = document.querySelectorAll('.menu-card');
+            cards.forEach((card, idx) => {
+                if (idx === highlightedIndex) {
+                    card.classList.add('highlighted');
+                } else {
+                    card.classList.remove('highlighted');
+                }
+            });
+        }
+
+        function selectHighlight(idx) {
+            highlightedIndex = idx;
+            updateHighlightsOnly();
+            startHighlightRotation(); // Reiniciar contador para evitar saltos inmediatos
+        }
+
+        /* --- CONSTRUCCIÓN DE EXCEL SIMULADOR (INTERACTIVO) --- */
+        function buildPlatillosExcel() {
+            const tbody = document.getElementById('excel-platillos-rows');
+            tbody.innerHTML = '';
+
+            menuItems.forEach((item, index) => {
+                const rNum = index + 2; // Simulando filas de excel reales (Fila 1 son cabeceras)
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="text-align: center; font-weight: bold; background: #f3f3f3; color: #666;">${rNum}</td>
+                        <td><input class="excel-input" value="${item.nameEs}" oninput="updateItemField(${index}, 'nameEs', this.value)"></td>
+                        <td><input class="excel-input" value="${item.nameEn}" oninput="updateItemField(${index}, 'nameEn', this.value)"></td>
+                        <td><input class="excel-input" value="${item.price}" oninput="updateItemField(${index}, 'price', this.value)"></td>
+                        <td><input class="excel-input" value="${item.image}" oninput="updateItemField(${index}, 'image', this.value)"></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateItemField(index, field, value) {
+            menuItems[index][field] = value;
+            renderMenu();
+        }
+
+        function buildMarqueeExcel() {
+            const tbody = document.getElementById('excel-marquesina-rows');
+            tbody.innerHTML = '';
+
+            marqueeTexts.forEach((text, index) => {
+                const rNum = index + 2;
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="text-align: center; font-weight: bold; background: #f3f3f3; color: #666;">${rNum}</td>
+                        <td><input class="excel-input" value="${text}" oninput="updateMarqueeField(${index}, this.value)"></td>
+                        <td style="text-align: center;">
+                            <button class="sheets-btn sheets-btn-danger" onclick="deleteMarqueeRow(${index})">🗑️ Borrar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateMarqueeField(index, value) {
+            marqueeTexts[index] = value;
+            renderMarquee();
+        }
+
+        function addMarqueeRow() {
+            marqueeTexts.push("✏️ Nuevo anuncio ingresado en la hoja electrónica...");
+            buildMarqueeExcel();
+            renderMarquee();
+        }
+
+        function deleteMarqueeRow(index) {
+            if(marqueeTexts.length <= 1) {
+                // Mantener al menos uno para evitar que la marquesina se rompa por completo
+                marqueeTexts[0] = "Restaurante de Desayunos Mexicanos Abierto.";
+            } else {
+                marqueeTexts.splice(index, 1);
+            }
+            buildMarqueeExcel();
+            renderMarquee();
+        }
+    </script>
+</body>
+</html>
